@@ -1708,6 +1708,7 @@
           hint.textContent = "Network/CORS error (" + (err && err.message ? err.message : "offline") + ") — verify latest worker.js is deployed.";
         } finally {
           sendOtpBtn.disabled = false; sendOtpBtn.textContent = "Send 6-Digit Email Code";
+          if (window.turnstile) { try { window.turnstile.reset(); } catch {} }
         }
       });
     }
@@ -1736,6 +1737,8 @@
             payment_method: document.getElementById("inqPay").value,
             hwid_submitted: document.getElementById("inqHwid").value.trim().toUpperCase(),
             notes: document.getElementById("inqNotes").value.trim(),
+            otp_code: _otpVal,
+            form_elapsed_ms: Date.now() - _zgePageLoadedAt,
             website_hp: document.getElementById("inqHp").value,
             cf_turnstile_token: tsInput ? tsInput.value : ""
           })
@@ -1746,7 +1749,7 @@
         zgeToast("Inquiry " + d.ref_code + " registered!");
         e.target.reset();
       } catch (err) { box.innerHTML = '<strong style="color:#fb7185;">Error:</strong> ' + (err.message || "Network error."); }
-      finally { btn.disabled = false; btn.textContent = "Submit Inquiry & Get Reference Code"; }
+      finally { btn.disabled = false; btn.textContent = "Submit Inquiry & Get Reference Code"; if (window.turnstile) { try { window.turnstile.reset(); } catch {} } }
     });
 
     document.getElementById("trackForm").addEventListener("submit", async e => {
