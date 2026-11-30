@@ -1421,10 +1421,10 @@
   <script>
     const CONFIG = {
       WORKER_URL: "https://zge-license-api.zwell.workers.dev",
-      PUBLIC_TESTING_MODE: true,
+      PUBLIC_TESTING_MODE: false,
       TURNSTILE_SITE_KEY: "0x4AAAAAAGZKL0iGTqMSJnp2"
     };
-    const HWID_BAT_SCRIPT = "@echo off\r\nsetlocal\r\ntitle ZGE Geodetic Suite v7.7 Smart Pro - Signed Machine ID & BoardTag Finder\r\nset \"ZGE_HWID=\"\r\nset \"ZGE_BOARD=\"\r\nset \"ZGE_PROOF=\"\r\n\r\n:: Primary: PowerShell 64-bit/native (zero temp file drops; works on Windows 10 & Windows 11 24H2+)\r\nfor /f \"usebackq tokens=1,2,3 delims=|\" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r\n  \"$ErrorActionPreference='SilentlyContinue';\" ^\r\n  \"function Mix16([string]$s,[int]$seed){$h=[Math]::Abs($seed)%%65521;for($i=1;$i -le $s.Length;$i++){$ch=[int][char]$s[$i-1];$h=(($h*137)+($ch*29)+($i*19)+7)%%65521};(($h*251)+($seed%%997)+13)%%65521}\" ^\r\n  \"function Hex4([int]$n){'{0:X4}' -f ([Math]::Abs($n)%%65536)}\" ^\r\n  \"function SafeReg([string]$p,[string]$n,[string]$fb){$v=(Get-ItemProperty -Path $p -Name $n -ErrorAction SilentlyContinue).$n;if([string]::IsNullOrEmpty($v)){$fb}else{[string]$v}}\" ^\r\n  \"$vol='00000000';try{$fso=New-Object -ComObject Scripting.FileSystemObject;$vol=[string]([int32]$fso.GetDrive('C:').SerialNumber)}catch{}\" ^\r\n  \"$mguid=SafeReg 'HKLM:\\SOFTWARE\\Microsoft\\Cryptography' 'MachineGuid' 'NOGUID';\" ^\r\n  \"$cname=if($env:COMPUTERNAME){$env:COMPUTERNAME}else{'UNKNOWN'};\" ^\r\n  \"$board=SafeReg 'HKLM:\\HARDWARE\\DESCRIPTION\\System\\BIOS' 'BaseBoardProduct' 'NOBRD';\" ^\r\n  \"$cpu=SafeReg 'HKLM:\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0' 'ProcessorNameString' 'NOCPU';\" ^\r\n  \"$pid=SafeReg 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' 'ProductId' 'NOPID';\" ^\r\n  \"$raw=('ZGE7HW|'+$vol+'|'+$mguid+'|'+$cname+'|'+$board+'|'+$cpu+'|'+$pid).ToUpper();\" ^\r\n  \"$hwid='ZGE-'+$(Hex4 (Mix16 $raw 5381))+'-'+$(Hex4 (Mix16 $raw 31337))+'-'+$(Hex4 (Mix16 $raw 49157));\" ^\r\n  \"$braw=('ZGE7BRD|'+$board+'|'+$cpu).ToUpper();\" ^\r\n  \"$btag='B'+$(Hex4 (Mix16 $braw 41233));\" ^\r\n  \"$praw=('ZGE7PRF|'+$hwid+'|'+$btag+'|ZGE-PH-2026').ToUpper();\" ^\r\n  \"$ptag='P'+$(Hex4 (Mix16 $praw 61991));\" ^\r\n  \"$hwid+'|'+$btag+'|'+$hwid+'-'+$btag+'-'+$ptag\" 2^>nul`) do (\r\n    set \"ZGE_HWID=%%A\"\r\n    set \"ZGE_BOARD=%%B\"\r\n    set \"ZGE_PROOF=%%C\"\r\n)\r\n\r\n:: Fallback: VBScript (for older Windows 7/8 or locked PowerShell policies)\r\nif not defined ZGE_HWID (\r\n  set \"TMPVBS=%TEMP%\\zge_hwid_check_%RANDOM%.vbs\"\r\n  > \"%TMPVBS%\" (\r\n    echo Option Explicit\r\n    echo Function Mix16^(s, seed^)\r\n    echo   Dim h, i, ch\r\n    echo   h = Abs^(seed^) Mod 65521\r\n    echo   For i = 1 To Len^(s^)\r\n    echo     ch = Asc^(Mid^(s, i, 1^)^)\r\n    echo     h = ^(^(h * 137^) + ^(ch * 29^) + ^(i * 19^) + 7^) Mod 65521\r\n    echo   Next\r\n    echo   h = ^(^(h * 251^) + ^(seed Mod 997^) + 13^) Mod 65521\r\n    echo   Mix16 = h\r\n    echo End Function\r\n    echo Function Hex4^(n^)\r\n    echo   Dim s\r\n    echo   s = Hex^(Abs^(Int^(n^)^) Mod 65536^)\r\n    echo   Do While Len^(s^) ^< 4 : s = \"0\" ^& s : Loop\r\n    echo   Hex4 = UCase^(s^)\r\n    echo End Function\r\n    echo Function SafeReg^(wsh, path, fallback^)\r\n    echo   On Error Resume Next\r\n    echo   Dim v : v = wsh.RegRead^(path^)\r\n    echo   If Err.Number ^<^> 0 Or IsEmpty^(v^) Or Len^(CStr^(v^)^) = 0 Then\r\n    echo     Err.Clear : SafeReg = fallback\r\n    echo   Else\r\n    echo     SafeReg = CStr^(v^)\r\n    echo   End If\r\n    echo   On Error GoTo 0\r\n    echo End Function\r\n    echo Dim fso, drv, wsh, vol, mguid, cname, board, cpu, pid, raw, hwid, braw, btag, praw, ptag\r\n    echo vol = \"00000000\"\r\n    echo On Error Resume Next\r\n    echo Set fso = CreateObject^(\"Scripting.FileSystemObject\"^)\r\n    echo If Not fso Is Nothing Then Set drv = fso.GetDrive^(\"C:\"^) : vol = CStr^(CLng^(drv.SerialNumber^)^)\r\n    echo Err.Clear\r\n    echo Set wsh = CreateObject^(\"WScript.Shell\"^)\r\n    echo mguid = SafeReg^(wsh, \"HKLM\\SOFTWARE\\Microsoft\\Cryptography\\MachineGuid\", \"NOGUID\"^)\r\n    echo cname = wsh.ExpandEnvironmentStrings^(\"%%COMPUTERNAME%%\"^)\r\n    echo If Err.Number ^<^> 0 Or cname = \"%%COMPUTERNAME%%\" Then cname = \"UNKNOWN\" : Err.Clear\r\n    echo board = SafeReg^(wsh, \"HKLM\\HARDWARE\\DESCRIPTION\\System\\BIOS\\BaseBoardProduct\", \"NOBRD\"^)\r\n    echo cpu   = SafeReg^(wsh, \"HKLM\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0\\ProcessorNameString\", \"NOCPU\"^)\r\n    echo pid   = SafeReg^(wsh, \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProductId\", \"NOPID\"^)\r\n    echo On Error GoTo 0\r\n    echo raw = UCase^(\"ZGE7HW|\" ^& vol ^& \"|\" ^& mguid ^& \"|\" ^& cname ^& \"|\" ^& board ^& \"|\" ^& cpu ^& \"|\" ^& pid^)\r\n    echo hwid = \"ZGE-\" ^& Hex4^(Mix16^(raw, 5381^)^) ^& \"-\" ^& Hex4^(Mix16^(raw, 31337^)^) ^& \"-\" ^& Hex4^(Mix16^(raw, 49157^)^)\r\n    echo braw = UCase^(\"ZGE7BRD|\" ^& board ^& \"|\" ^& cpu^)\r\n    echo btag = \"B\" ^& Hex4^(Mix16^(braw, 41233^)^)\r\n    echo praw = UCase^(\"ZGE7PRF|\" ^& hwid ^& \"|\" ^& btag ^& \"|ZGE-PH-2026\"^)\r\n    echo ptag = \"P\" ^& Hex4^(Mix16^(praw, 61991^)^)\r\n    echo WScript.Echo hwid ^& \"|\" ^& btag ^& \"|\" ^& hwid ^& \"-\" ^& btag ^& \"-\" ^& ptag\r\n  )\r\n  for /f \"usebackq tokens=1,2,3 delims=|\" %%A in (`cscript //nologo \"%TMPVBS%\" 2^>nul`) do (\r\n    set \"ZGE_HWID=%%A\"\r\n    set \"ZGE_BOARD=%%B\"\r\n    set \"ZGE_PROOF=%%C\"\r\n  )\r\n  del /f /q \"%TMPVBS%\" >nul 2>&1\r\n)\r\n\r\necho.\r\necho ========================================================================\r\necho   ZGE COMPLETE GEODETIC ^& GIS SUITE v7.7 SMART PRO \u2014 SIGNED MACHINE ID\r\necho   (Zero AutoCAD Needed ^| Read-Only Hardware Fingerprint + BoardTag)\r\necho ========================================================================\r\necho.\r\nif not defined ZGE_HWID (\r\n  echo   [ERROR] Could not read Machine ID due to Windows policy restrictions.\r\n  echo   Alternative: Open AutoCAD, install ZGE_Suite, and type ZGEACT to view\r\n  echo   your Machine ID directly inside AutoCAD.\r\n  echo ========================================================================\r\n  echo.\r\n  pause\r\n  exit /b 1\r\n)\r\necho   MACHINE ID (AutoCAD) :  %ZGE_HWID%\r\necho   BOARD TAG (Reformat) :  %ZGE_BOARD%\r\necho   SIGNED PROOF CODE    :  %ZGE_PROOF%\r\necho.\r\necho ========================================================================\r\necho %ZGE_PROOF%| clip >nul 2>&1\r\necho   [COPIED] Signed Proof Code automatically copied to your clipboard!\r\necho   Paste it into the ZGE Website Inquiry Form or send to Official Support.\r\necho   Note: Keep your BoardTag for free same-PC OS reformat verification.\r\necho ========================================================================\r\necho.\r\npause\r\n";
+    const HWID_BAT_SCRIPT = "@echo off\r\nsetlocal\r\ntitle ZGE Geodetic Suite v7.7 Smart Pro - Signed Machine ID and BoardTag Finder\r\nset \"ZGE_HWID=\"\r\nset \"ZGE_BOARD=\"\r\nset \"ZGE_PROOF=\"\r\n\r\n:: Primary: PowerShell 64-bit/native (zero temp file drops; works on Windows 10 & Windows 11 24H2+)\r\nfor /f \"usebackq tokens=1,2,3 delims=|\" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r\n  \"$ErrorActionPreference='SilentlyContinue';\" ^\r\n  \"function Mix16([string]$s,[int]$seed){$h=[Math]::Abs($seed)%%65521;for($i=1;$i -le $s.Length;$i++){$ch=[int][char]$s[$i-1];$h=(($h*137)+($ch*29)+($i*19)+7)%%65521};(($h*251)+($seed%%997)+13)%%65521}\" ^\r\n  \"function Hex4([int]$n){'{0:X4}' -f ([Math]::Abs($n)%%65536)}\" ^\r\n  \"function SafeReg([string]$p,[string]$n,[string]$fb){$v=(Get-ItemProperty -Path $p -Name $n -ErrorAction SilentlyContinue).$n;if([string]::IsNullOrEmpty($v)){$fb}else{[string]$v}}\" ^\r\n  \"$vol='00000000';try{$fso=New-Object -ComObject Scripting.FileSystemObject;$vol=[string]([int32]$fso.GetDrive('C:').SerialNumber)}catch{}\" ^\r\n  \"$mguid=SafeReg 'HKLM:\\SOFTWARE\\Microsoft\\Cryptography' 'MachineGuid' 'NOGUID';\" ^\r\n  \"$cname=if($env:COMPUTERNAME){$env:COMPUTERNAME}else{'UNKNOWN'};\" ^\r\n  \"$board=SafeReg 'HKLM:\\HARDWARE\\DESCRIPTION\\System\\BIOS' 'BaseBoardProduct' 'NOBRD';\" ^\r\n  \"$cpu=SafeReg 'HKLM:\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0' 'ProcessorNameString' 'NOCPU';\" ^\r\n  \"$pid=SafeReg 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' 'ProductId' 'NOPID';\" ^\r\n  \"$raw=('ZGE7HW|'+$vol+'|'+$mguid+'|'+$cname+'|'+$board+'|'+$cpu+'|'+$pid).ToUpper();\" ^\r\n  \"$hwid='ZGE-'+$(Hex4 (Mix16 $raw 5381))+'-'+$(Hex4 (Mix16 $raw 31337))+'-'+$(Hex4 (Mix16 $raw 49157));\" ^\r\n  \"$braw=('ZGE7BRD|'+$board+'|'+$cpu).ToUpper();\" ^\r\n  \"$btag='B'+$(Hex4 (Mix16 $braw 41233));\" ^\r\n  \"$praw=('ZGE7PRF|'+$hwid+'|'+$btag+'|ZGE-PH-2026').ToUpper();\" ^\r\n  \"$ptag='P'+$(Hex4 (Mix16 $praw 61991));\" ^\r\n  \"$hwid+'|'+$btag+'|'+$hwid+'-'+$btag+'-'+$ptag\" 2^>nul`) do (\r\n    set \"ZGE_HWID=%%A\"\r\n    set \"ZGE_BOARD=%%B\"\r\n    set \"ZGE_PROOF=%%C\"\r\n)\r\n\r\n:: Fallback: VBScript (for older Windows 7/8 or locked PowerShell policies)\r\nif not defined ZGE_HWID (\r\n  set \"TMPVBS=%TEMP%\\zge_hwid_check_%RANDOM%.vbs\"\r\n  > \"%TMPVBS%\" (\r\n    echo Option Explicit\r\n    echo Function Mix16^(s, seed^)\r\n    echo   Dim h, i, ch\r\n    echo   h = Abs^(seed^) Mod 65521\r\n    echo   For i = 1 To Len^(s^)\r\n    echo     ch = Asc^(Mid^(s, i, 1^)^)\r\n    echo     h = ^(^(h * 137^) + ^(ch * 29^) + ^(i * 19^) + 7^) Mod 65521\r\n    echo   Next\r\n    echo   h = ^(^(h * 251^) + ^(seed Mod 997^) + 13^) Mod 65521\r\n    echo   Mix16 = h\r\n    echo End Function\r\n    echo Function Hex4^(n^)\r\n    echo   Dim s\r\n    echo   s = Hex^(Abs^(Int^(n^)^) Mod 65536^)\r\n    echo   Do While Len^(s^) ^< 4 : s = \"0\" ^& s : Loop\r\n    echo   Hex4 = UCase^(s^)\r\n    echo End Function\r\n    echo Function SafeReg^(wsh, path, fallback^)\r\n    echo   On Error Resume Next\r\n    echo   Dim v : v = wsh.RegRead^(path^)\r\n    echo   If Err.Number ^<^> 0 Or IsEmpty^(v^) Or Len^(CStr^(v^)^) = 0 Then\r\n    echo     Err.Clear : SafeReg = fallback\r\n    echo   Else\r\n    echo     SafeReg = CStr^(v^)\r\n    echo   End If\r\n    echo   On Error GoTo 0\r\n    echo End Function\r\n    echo Dim fso, drv, wsh, vol, mguid, cname, board, cpu, pid, raw, hwid, braw, btag, praw, ptag\r\n    echo vol = \"00000000\"\r\n    echo On Error Resume Next\r\n    echo Set fso = CreateObject^(\"Scripting.FileSystemObject\"^)\r\n    echo If Not fso Is Nothing Then Set drv = fso.GetDrive^(\"C:\"^) : vol = CStr^(CLng^(drv.SerialNumber^)^)\r\n    echo Err.Clear\r\n    echo Set wsh = CreateObject^(\"WScript.Shell\"^)\r\n    echo mguid = SafeReg^(wsh, \"HKLM\\SOFTWARE\\Microsoft\\Cryptography\\MachineGuid\", \"NOGUID\"^)\r\n    echo cname = wsh.ExpandEnvironmentStrings^(\"%%COMPUTERNAME%%\"^)\r\n    echo If Err.Number ^<^> 0 Or cname = \"%%COMPUTERNAME%%\" Then cname = \"UNKNOWN\" : Err.Clear\r\n    echo board = SafeReg^(wsh, \"HKLM\\HARDWARE\\DESCRIPTION\\System\\BIOS\\BaseBoardProduct\", \"NOBRD\"^)\r\n    echo cpu   = SafeReg^(wsh, \"HKLM\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0\\ProcessorNameString\", \"NOCPU\"^)\r\n    echo pid   = SafeReg^(wsh, \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProductId\", \"NOPID\"^)\r\n    echo On Error GoTo 0\r\n    echo raw = UCase^(\"ZGE7HW|\" ^& vol ^& \"|\" ^& mguid ^& \"|\" ^& cname ^& \"|\" ^& board ^& \"|\" ^& cpu ^& \"|\" ^& pid^)\r\n    echo hwid = \"ZGE-\" ^& Hex4^(Mix16^(raw, 5381^)^) ^& \"-\" ^& Hex4^(Mix16^(raw, 31337^)^) ^& \"-\" ^& Hex4^(Mix16^(raw, 49157^)^)\r\n    echo braw = UCase^(\"ZGE7BRD|\" ^& board ^& \"|\" ^& cpu^)\r\n    echo btag = \"B\" ^& Hex4^(Mix16^(braw, 41233^)^)\r\n    echo praw = UCase^(\"ZGE7PRF|\" ^& hwid ^& \"|\" ^& btag ^& \"|ZGE-PH-2026\"^)\r\n    echo ptag = \"P\" ^& Hex4^(Mix16^(praw, 61991^)^)\r\n    echo WScript.Echo hwid ^& \"|\" ^& btag ^& \"|\" ^& hwid ^& \"-\" ^& btag ^& \"-\" ^& ptag\r\n  )\r\n  for /f \"usebackq tokens=1,2,3 delims=|\" %%A in (`cscript //nologo \"%TMPVBS%\" 2^>nul`) do (\r\n    set \"ZGE_HWID=%%A\"\r\n    set \"ZGE_BOARD=%%B\"\r\n    set \"ZGE_PROOF=%%C\"\r\n  )\r\n  del /f /q \"%TMPVBS%\" >nul 2>&1\r\n)\r\n\r\necho.\r\necho ========================================================================\r\necho   ZGE COMPLETE GEODETIC ^& GIS SUITE v7.7 SMART PRO \u2014 SIGNED MACHINE ID\r\necho   (Zero AutoCAD Needed ^| Read-Only Hardware Fingerprint + BoardTag)\r\necho ========================================================================\r\necho.\r\nif not defined ZGE_HWID (\r\n  echo   [ERROR] Could not read Machine ID due to Windows policy restrictions.\r\n  echo   Alternative: Open AutoCAD, install ZGE_Suite, and type ZGEACT to view\r\n  echo   your Machine ID directly inside AutoCAD.\r\n  echo ========================================================================\r\n  echo.\r\n  pause\r\n  exit /b 1\r\n)\r\necho   MACHINE ID (AutoCAD) :  %ZGE_HWID%\r\necho   BOARD TAG (Reformat) :  %ZGE_BOARD%\r\necho   SIGNED PROOF CODE    :  %ZGE_PROOF%\r\necho.\r\necho ========================================================================\r\necho %ZGE_PROOF%| clip >nul 2>&1\r\necho   [COPIED] Signed Proof Code automatically copied to your clipboard!\r\necho   Paste it into the ZGE Website Inquiry Form or send to Official Support.\r\necho   Note: Keep your BoardTag for free same-PC OS reformat verification.\r\necho ========================================================================\r\necho.\r\npause\r\n";
 
     // === 1. MODALS, PLAN PICKER & SCROLL PROGRESS ===
     function openModal(id) { document.getElementById(id)?.classList.add("open"); }
@@ -1735,7 +1735,7 @@
             cad_version: document.getElementById("inqCad").value,
             plan_tier: document.getElementById("inqTier").value,
             payment_method: document.getElementById("inqPay").value,
-            hwid_submitted: document.getElementById("inqHwid").value.trim().toUpperCase(),
+            hwid_submitted: fmtHwid(document.getElementById("inqHwid").value),
             notes: document.getElementById("inqNotes").value.trim(),
             otp_code: _otpVal,
             form_elapsed_ms: Date.now() - _zgePageLoadedAt,
@@ -1752,9 +1752,65 @@
       finally { btn.disabled = false; btn.textContent = "Submit Inquiry & Get Reference Code"; if (window.turnstile) { try { window.turnstile.reset(); } catch {} } }
     });
 
+
+    /* Smart Dash-Free / Paste-Safe Auto-Formatters (Z6 Key, HWID, INQ/OFFER Ref — Zero Double Dashes!) */
+    function fmtZ6Key(raw) {
+      const a = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!a) return "";
+      if (a.startsWith("Z6")) {
+        const body = a.slice(2, 18);
+        const parts = body.match(/.{1,4}/g) || [];
+        return parts.length ? "Z6-" + parts.join("-") : "Z6";
+      }
+      if (a.length <= 2 && "Z6".startsWith(a)) return a;
+      const body = a.slice(0, 16);
+      const parts = body.match(/.{1,4}/g) || [];
+      return parts.length ? "Z6-" + parts.join("-") : a;
+    }
+    function fmtHwid(raw) {
+      const a = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!a) return "";
+      if (a.length <= 3 && "ZGE".startsWith(a)) return a;
+      const b = a.startsWith("ZGE") ? a.slice(3, 25) : a.slice(0, 22);
+      const segs = [];
+      if (b.length > 0) segs.push(b.slice(0, 4));
+      if (b.length > 4) segs.push(b.slice(4, 8));
+      if (b.length > 8) segs.push(b.slice(8, 12));
+      if (b.length > 12) segs.push(b.slice(12, 17));
+      if (b.length > 17) segs.push(b.slice(17, 22));
+      return segs.length ? "ZGE-" + segs.join("-") : "ZGE";
+    }
+    function fmtTrackRef(raw) {
+      const a = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!a) return "";
+      if (a.startsWith("OFFER")) {
+        const rest = a.slice(5, 11);
+        return rest ? "OFFER-" + rest : "OFFER";
+      }
+      if (a.startsWith("INQ")) {
+        const rest = a.slice(3, 9);
+        return rest ? "INQ-" + rest : "INQ";
+      }
+      return a;
+    }
+    function bindSmartFormat(id, fn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const apply = () => {
+        const formatted = fn(el.value);
+        if (el.value !== formatted) el.value = formatted;
+      };
+      el.addEventListener("input", apply);
+      el.addEventListener("paste", () => setTimeout(apply, 0));
+      el.addEventListener("blur", apply);
+    }
+    bindSmartFormat("verKeyInput", fmtZ6Key);
+    bindSmartFormat("inqHwid", fmtHwid);
+    bindSmartFormat("trkRef", fmtTrackRef);
+
     document.getElementById("trackForm").addEventListener("submit", async e => {
       e.preventDefault();
-      const ref = document.getElementById("trkRef").value.trim().toUpperCase(), box = document.getElementById("trkResultBox");
+      const ref = fmtTrackRef(document.getElementById("trkRef").value), box = document.getElementById("trkResultBox");
       box.style.display = "block"; box.textContent = "Checking " + ref + "...";
       try {
         const r = await fetch(CONFIG.WORKER_URL + "/api/v1/public/track-inquiry?ref=" + encodeURIComponent(ref));
@@ -1768,7 +1824,7 @@
 
     document.getElementById("verifyKeyForm").addEventListener("submit", async e => {
       e.preventDefault();
-      const key = document.getElementById("verKeyInput").value.trim().toUpperCase(), box = document.getElementById("verKeyBox");
+      const key = fmtZ6Key(document.getElementById("verKeyInput").value), box = document.getElementById("verKeyBox");
       box.style.display = "block";
       if (CONFIG.PUBLIC_TESTING_MODE) {
         box.innerHTML = '<strong style="color:#fbbf24;">Pre-Launch Testing Mode:</strong> Public cloud key verification activates on December launch. Your offline <code>Z6-...</code> key already verifies locally inside AutoCAD.';
