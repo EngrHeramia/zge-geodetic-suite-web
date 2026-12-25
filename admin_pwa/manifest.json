@@ -1,0 +1,9 @@
+{
+  "name": "ZGE Unified Command Center",
+  "short_name": "ZGE Admin",
+  "start_url": "/admin/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f766e",
+  "description": "Mobile & PC Owner Command Center with RFC 6238 TOTP 2FA for ZGE Suite v8 & ZGE TitlePlot"
+}
